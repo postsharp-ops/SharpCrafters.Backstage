@@ -7,6 +7,7 @@ using SharpCrafters.Backstage.Infrastructure;
 using SharpCrafters.Backstage.Telemetry;
 using SharpCrafters.Backstage.Testing;
 using System;
+using System.IO;
 using System.Linq;
 using Xunit;
 
@@ -73,5 +74,24 @@ public sealed class LocalExceptionReporterTests : TestsBase
         this.Logger.WriteLine( content );
 
         Assert.DoesNotContain( Environment.CommandLine, content, StringComparison.Ordinal );
+    }
+
+    [Fact]
+    public void WriteReportReturnsThePathOfTheReport()
+    {
+        // ILocalExceptionReporter.WriteReport is used by the code that must give the path of the report to the user,
+        // for instance in the LAMA0041 diagnostic of Metalama. See #2427.
+        ILocalExceptionReporter reporter = new LocalExceptionReporter( this.ServiceProvider );
+        var reportPath = reporter.WriteReport( new InvalidOperationException( "Login failed for password=SuperSecret123" ) );
+
+        // The file system of the test does not keep the case of the directory, so only the file names are compared.
+        Assert.Equal( Path.GetFileName( reportPath ), Path.GetFileName( this.FileSystem.EnumerateFiles( this._crashReportsDirectory, "*.txt" ).Single() ) );
+
+        var content = this.FileSystem.ReadAllText( reportPath );
+        this.Logger.WriteLine( content );
+
+        Assert.Contains( "===== Reporting Call Stack =====", content, StringComparison.Ordinal );
+        Assert.Contains( nameof(this.WriteReportReturnsThePathOfTheReport), content, StringComparison.Ordinal );
+        Assert.DoesNotContain( "SuperSecret123", content, StringComparison.Ordinal );
     }
 }
