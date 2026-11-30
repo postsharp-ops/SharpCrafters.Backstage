@@ -25,6 +25,7 @@ public static class RegisterTelemetryServices
             .AddSingleton<IRepositoryConfigurationService>( serviceProvider => new RepositoryConfigurationService( serviceProvider ) )
             .AddSingleton( serviceProvider => new ExceptionSensitiveDataHelper( serviceProvider ) )
             .AddSingleton<LocalExceptionReporter>( serviceProvider => new LocalExceptionReporter( serviceProvider ) )
+            .AddSingleton<ILocalExceptionReporter>( serviceProvider => serviceProvider.GetRequiredBackstageService<LocalExceptionReporter>() )
 
             // A single ExceptionReporter instance is exposed under both IExceptionReportManager (review/upload, used by
             // the worker and CLI) and IExceptionCapturer (capture, used by the telemetry context). See #1701.
